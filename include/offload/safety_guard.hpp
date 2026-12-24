@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+
 #include "offload/common/frame.hpp"
 #include "offload/common/types.hpp"
 

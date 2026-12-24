@@ -23,6 +23,9 @@ struct AttemptKey {
 // Mixes the four key fields into a 64-bit oracle draw. Pure function.
 std::uint64_t hash_attempt_key(const AttemptKey& key);
 
+// Uniform draw in [0, 1) derived from hash_attempt_key.
+double attempt_uniform01(const AttemptKey& key);
+
 // Returns true when the keyed attempt is delivered. packet_loss_percent is
 // in [0, 100]. A loss of 0 always succeeds; a loss of 100 always fails.
 bool attempt_succeeds(const AttemptKey& key, double packet_loss_percent);
