@@ -21,7 +21,7 @@ struct AttemptKey {
     bool operator!=(const AttemptKey& other) const noexcept {
         return !(*this == other);
     }
-}
+};
 
 // Non-cryptographic, stateless keyed oracle using domain-separated SplitMix64 mixing
 // (Steele, Lea, & Flood, OOPSLA 2014). Guarantees identical channel outcomes for the
