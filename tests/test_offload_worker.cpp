@@ -1,8 +1,9 @@
-#include <cassert>
 #include <cstdint>
+#include <cstdlib>
 #include <vector>
 
 #include "offload/offload_worker.hpp"
+#include "test_check.hpp"
 
 int main() {
     std::vector<std::uint8_t> payload(200 * 1024, 9);
@@ -15,12 +16,12 @@ int main() {
     event.scheduling_priority = 100.0;
 
     offload::OffloadWorker worker(8.0);
-    assert(worker.enqueue(event));
+    CHECK(worker.enqueue(event));
 
     const offload::OffloadMetrics metrics = worker.drain(0.0);
 
-    assert(metrics.bytes_sent == payload.size());
-    assert(metrics.deadline_misses == 0);
+    CHECK(metrics.bytes_sent == payload.size());
+    CHECK(metrics.deadline_misses == 0);
 
-    return 0;
+    return EXIT_SUCCESS;
 }

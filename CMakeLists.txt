@@ -56,17 +56,21 @@ if(BUILD_TESTING)
 
     add_executable(test_event_selector tests/test_event_selector.cpp)
     target_link_libraries(test_event_selector PRIVATE offload_core)
+    target_include_directories(test_event_selector PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     add_test(NAME event_selector COMMAND test_event_selector)
 
     add_executable(test_priority_queue tests/test_priority_queue.cpp)
     target_link_libraries(test_priority_queue PRIVATE offload_core)
+    target_include_directories(test_priority_queue PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     add_test(NAME priority_queue COMMAND test_priority_queue)
 
     add_executable(test_offload_worker tests/test_offload_worker.cpp)
     target_link_libraries(test_offload_worker PRIVATE offload_core)
+    target_include_directories(test_offload_worker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     add_test(NAME offload_worker COMMAND test_offload_worker)
 
     add_executable(test_pipeline tests/test_pipeline.cpp)
     target_link_libraries(test_pipeline PRIVATE offload_core)
+    target_include_directories(test_pipeline PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     add_test(NAME pipeline COMMAND test_pipeline)
 endif()

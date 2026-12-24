@@ -1,10 +1,11 @@
-#include <cassert>
 #include <cstdint>
+#include <cstdlib>
 #include <vector>
 
 #include "offload/event_selector.hpp"
 #include "offload/offload_worker.hpp"
 #include "offload/priority_queue.hpp"
+#include "test_check.hpp"
 
 int main() {
     std::vector<std::uint8_t> payload(4096, 3);
@@ -31,20 +32,20 @@ int main() {
         frame.data_size_bytes = payload.size();
 
         offload::Event event;
-        assert(selector.select(frame, event));
-        assert(queue.push(event));
+        CHECK(selector.select(frame, event));
+        CHECK(queue.push(event));
     }
 
     offload::Event event;
 
     while (queue.pop(event)) {
-        assert(worker.enqueue(event));
+        CHECK(worker.enqueue(event));
     }
 
     const offload::OffloadMetrics metrics = worker.drain(0.0);
 
-    assert(metrics.events_selected == 10);
-    assert(metrics.bytes_sent == 10 * payload.size());
+    CHECK(metrics.events_selected == 10);
+    CHECK(metrics.bytes_sent == 10 * payload.size());
 
-    return 0;
+    return EXIT_SUCCESS;
 }

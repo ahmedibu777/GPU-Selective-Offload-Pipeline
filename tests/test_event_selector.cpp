@@ -1,8 +1,9 @@
-#include <cassert>
 #include <cstdint>
+#include <cstdlib>
 #include <vector>
 
 #include "offload/event_selector.hpp"
+#include "test_check.hpp"
 
 int main() {
     offload::EventSelector selector;
@@ -25,12 +26,12 @@ int main() {
     frame.data_size_bytes = payload.size();
 
     offload::Event event;
-    assert(selector.select(frame, event));
-    assert(event.data_size_bytes == payload.size());
-    assert(event.scheduling_priority > 0.0);
+    CHECK(selector.select(frame, event));
+    CHECK(event.data_size_bytes == payload.size());
+    CHECK(event.scheduling_priority > 0.0);
 
     frame.remaining_slack_s = 0.0;
-    assert(!selector.select(frame, event));
+    CHECK(!selector.select(frame, event));
 
-    return 0;
+    return EXIT_SUCCESS;
 }
