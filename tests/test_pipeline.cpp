@@ -8,8 +8,6 @@
 #include "test_check.hpp"
 
 int main() {
-    std::vector<std::uint8_t> payload(4096, 3);
-
     offload::EventSelector selector;
     selector.configure(
         offload::ValueWeights{0.3, 0.2, 0.4, 0.1},
@@ -23,13 +21,12 @@ int main() {
         offload::Frame frame;
         frame.frame_id = i;
         frame.timestamp_s = static_cast<double>(i) * 0.1;
+        frame.deadline_s = frame.timestamp_s + 0.5;
         frame.rarity = 0.9;
         frame.uncertainty = 0.8;
         frame.criticality = 0.7;
         frame.similarity_penalty = 0.1;
-        frame.remaining_slack_s = 0.5;
-        frame.data_ptr = payload.data();
-        frame.data_size_bytes = payload.size();
+        frame.payload.assign(4096, 3);
 
         offload::Event event;
         CHECK(selector.select(frame, event));
@@ -45,7 +42,7 @@ int main() {
     const offload::OffloadMetrics metrics = worker.drain(0.0);
 
     CHECK(metrics.events_selected == 10);
-    CHECK(metrics.bytes_sent == 10 * payload.size());
+    CHECK(metrics.bytes_sent == 10 * 4096);
 
     return EXIT_SUCCESS;
 }
