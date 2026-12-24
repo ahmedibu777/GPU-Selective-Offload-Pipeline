@@ -1,0 +1,47 @@
+{
+  "protocol": "docs/evaluation/protocol-phase6.md",
+  "protocol_status": "PRE-REGISTERED \u2014 FROZEN PRIOR TO EXECUTION",
+  "sweep_head": "7b38c2fda4179e5ec6b2e3280ed0435afc73f24b",
+  "output_dir": "../eval-output/",
+  "output_dir_absolute": "C:/Users/admin/eval-output",
+  "runs": 1020,
+  "invariant_passed": 1020,
+  "determinism": {
+    "method": "full 1,020-run re-run to ../eval-output-rerun; byte-identical CSVs",
+    "seeds_required_minimum": [
+      101,
+      102
+    ],
+    "byte_identical": true
+  },
+  "files": [
+    {
+      "name": "e1.csv",
+      "path": "/mnt/c/Users/admin/eval-output/e1.csv",
+      "sha256": "c56a442e7706a603ec6011317453e9125b416571c8c2e31206dc78eb1d32f021",
+      "bytes": 42199,
+      "rows": 540
+    },
+    {
+      "name": "e2.csv",
+      "path": "/mnt/c/Users/admin/eval-output/e2.csv",
+      "sha256": "e9c764c50815f55ea3296be640196be9a5fb9d9947fdf1f2307f55195673f9fc",
+      "bytes": 9191,
+      "rows": 120
+    },
+    {
+      "name": "e3.csv",
+      "path": "/mnt/c/Users/admin/eval-output/e3.csv",
+      "sha256": "28fc69eceecc7fd2b16b4caa909ce50d690f323b150274845a664e47daec2f09",
+      "bytes": 31116,
+      "rows": 360
+    },
+    {
+      "name": "phase6_runs.csv",
+      "path": "/mnt/c/Users/admin/eval-output/phase6_runs.csv",
+      "sha256": "231c215f97fe3fd9988d59eb5150eaef1ae27bac97eb455536befe94a5caaa60",
+      "bytes": 82236,
+      "rows": 1020
+    }
+  ]
+}
