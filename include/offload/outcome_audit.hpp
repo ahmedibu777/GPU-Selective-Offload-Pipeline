@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 
 #include "offload/common/types.hpp"
@@ -34,7 +35,11 @@ public:
     bool record(std::uint64_t frame_id, OutcomeCode outcome);
 
     bool has_outcome(std::uint64_t frame_id) const;
-    OutcomeCode outcome_of(std::uint64_t frame_id) const;
+    // Returns the recorded outcome for the frame, or std::nullopt when the
+    // frame has no recorded outcome. N7PendingAtHorizon is a real terminal
+    // outcome (frame still pending when the horizon closes); it is never used
+    // as a missing-frame sentinel.
+    std::optional<OutcomeCode> outcome_of(std::uint64_t frame_id) const;
 
     const OutcomeCounts& counts() const;
     bool invariant_holds(std::uint64_t generated_frames) const;

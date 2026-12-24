@@ -1,5 +1,7 @@
 #include "offload/outcome_audit.hpp"
 
+#include <optional>
+
 namespace offload {
 
 std::uint64_t OutcomeCounts::generated() const {
@@ -63,10 +65,11 @@ bool OutcomeAudit::has_outcome(std::uint64_t frame_id) const {
     return outcomes_.find(frame_id) != outcomes_.end();
 }
 
-OutcomeCode OutcomeAudit::outcome_of(std::uint64_t frame_id) const {
+std::optional<OutcomeCode> OutcomeAudit::outcome_of(
+    std::uint64_t frame_id) const {
     const auto it = outcomes_.find(frame_id);
     if (it == outcomes_.end()) {
-        return OutcomeCode::N7PendingAtHorizon;
+        return std::nullopt;
     }
     return it->second;
 }

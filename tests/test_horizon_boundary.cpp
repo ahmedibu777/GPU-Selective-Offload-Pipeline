@@ -56,14 +56,22 @@ int main() {
     CHECK(!pipeline.audit().has_outcome(4));
 
     const auto o1 = pipeline.audit().outcome_of(1);
-    CHECK(o1 == offload::OutcomeCode::C1OnTimeRemote ||
-          o1 == offload::OutcomeCode::N2RemoteLate ||
-          o1 == offload::OutcomeCode::N7PendingAtHorizon);
+    CHECK(o1.has_value());
+    CHECK(*o1 == offload::OutcomeCode::C1OnTimeRemote ||
+          *o1 == offload::OutcomeCode::N2RemoteLate ||
+          *o1 == offload::OutcomeCode::N7PendingAtHorizon);
 
-    CHECK(pipeline.audit().outcome_of(5) ==
-              offload::OutcomeCode::N7PendingAtHorizon ||
-          pipeline.audit().outcome_of(5) == offload::OutcomeCode::C1OnTimeRemote ||
-          pipeline.audit().outcome_of(5) == offload::OutcomeCode::N2RemoteLate);
+    CHECK(pipeline.audit().outcome_of(5).has_value());
+    const auto o5 = *pipeline.audit().outcome_of(5);
+    CHECK(o5 == offload::OutcomeCode::N7PendingAtHorizon ||
+          o5 == offload::OutcomeCode::C1OnTimeRemote ||
+          o5 == offload::OutcomeCode::N2RemoteLate);
+
+    // Frames 3 and 4 are outside the horizon and were never generated, so they
+    // must have no recorded outcome: outcome_of returns std::nullopt, never the
+    // N7 sentinel, for a missing frame.
+    CHECK(!pipeline.audit().outcome_of(3).has_value());
+    CHECK(!pipeline.audit().outcome_of(4).has_value());
 
     return EXIT_SUCCESS;
 }
