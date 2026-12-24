@@ -30,8 +30,13 @@ struct ExperimentOptions {
     std::uint64_t seed_end{130};
 };
 
-// Builds the Phase 6 matrix (E1+E2+E3 = 1,020 cells). Does not execute it.
+// Builds the Phase 6 matrix (E1+E2+E3 = 1,020 cells).
 std::vector<ExperimentCell> build_phase6_matrix();
+
+// Synthetic seeded trace used by every mode for a given seed.
+// Matches tests/test_cross_mode_identity.cpp.
+std::vector<Frame> generate_phase6_stream(std::uint64_t seed,
+                                          double horizon_s = kSimulationHorizonS);
 
 int run_experiment(const ExperimentOptions& options);
 
