@@ -35,14 +35,13 @@ offload::Frame make_frame(std::uint64_t id,
     frame.gps.speed_mps = score(generator) * 25.0;
 
     frame.event_type = static_cast<offload::EventType>(type(generator));
-    frame.priority = static_cast<std::uint8_t>(type(generator));
     frame.rarity = score(generator);
     frame.uncertainty = score(generator);
     frame.criticality = score(generator);
     frame.similarity_penalty = score(generator) * 0.5;
-    frame.remaining_slack_s = 0.05 + score(generator) * 0.45;
-
-    frame.data_size_bytes = payload_bytes;
+    const double remaining_slack_s = 0.05 + score(generator) * 0.45;
+    frame.deadline_s = frame.timestamp_s + remaining_slack_s;
+    frame.payload.assign(payload_bytes, 1);
     return frame;
 }
 
@@ -86,14 +85,11 @@ int main(int argc, char** argv) {
     std::vector<offload::Frame> input;
     input.reserve(static_cast<std::size_t>(frames));
 
-    std::vector<std::uint8_t> payload(4096, 1);
-
+    constexpr std::size_t kPayloadBytes = 4096;
     for (int i = 0; i < frames; ++i) {
-        offload::Frame frame =
+        input.push_back(
             make_frame(static_cast<std::uint64_t>(i), generator,
-                       payload.size());
-        frame.data_ptr = payload.data();
-        input.push_back(frame);
+                       kPayloadBytes));
     }
 
     offload::EventSelector selector;
@@ -102,7 +98,7 @@ int main(int argc, char** argv) {
         0.20,
         true);
 
-    offload::PriorityQueue queue(budget_bytes / payload.size() + 1);
+    offload::PriorityQueue queue(budget_bytes / kPayloadBytes + 1);
     offload::OffloadWorker worker(8.0);
 
     std::uint64_t sent_bytes = 0;
@@ -110,6 +106,7 @@ int main(int argc, char** argv) {
     for (const offload::Frame& frame : input) {
         offload::Event event;
         bool selected = false;
+        const double remaining_slack_s = frame.deadline_s - frame.timestamp_s;
 
         if (policy == "upload-all" || policy == "fifo") {
             selected = true;
@@ -123,9 +120,9 @@ int main(int argc, char** argv) {
             selected = selector.select(frame, event);
             event.scheduling_priority = event.value_score;
         } else if (policy == "deadline-only") {
-            selected = frame.remaining_slack_s > 0.0;
+            selected = remaining_slack_s > 0.0;
             event.scheduling_priority =
-                1.0 / std::max(frame.remaining_slack_s, 0.001);
+                1.0 / std::max(remaining_slack_s, 0.001);
         } else {
             selected = selector.select(frame, event);
         }
@@ -134,19 +131,16 @@ int main(int argc, char** argv) {
             continue;
         }
 
-        if (event.data_ptr == nullptr) {
-            event.data_ptr = frame.data_ptr;
-            event.data_size_bytes = frame.data_size_bytes;
+        if (event.payload.empty()) {
+            event.payload = frame.payload;
             event.frame_id = frame.frame_id;
             event.created_at_s = frame.timestamp_s;
-            event.deadline_s =
-                frame.timestamp_s + frame.remaining_slack_s;
-            event.priority = frame.priority;
+            event.deadline_s = frame.deadline_s;
         }
 
-        if (sent_bytes + event.data_size_bytes <= budget_bytes) {
+        if (sent_bytes + event.payload.size() <= budget_bytes) {
             if (queue.push(event)) {
-                sent_bytes += event.data_size_bytes;
+                sent_bytes += event.payload.size();
             }
         }
     }

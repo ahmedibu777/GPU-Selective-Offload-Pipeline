@@ -1,6 +1,7 @@
 #include "offload/event_selector.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace offload {
 
@@ -16,12 +17,21 @@ void EventSelector::configure(const ValueWeights& weights,
     require_safety_guard_ = require_safety_guard;
 }
 
+double EventSelector::ingest_delay_s() const {
+    return ingest_delay_s_;
+}
+
+void EventSelector::set_ingest_delay_s(double ingest_delay_s) {
+    ingest_delay_s_ = ingest_delay_s;
+}
+
 bool EventSelector::select(const Frame& frame, Event& event) const {
-    if (require_safety_guard_ && frame.remaining_slack_s <= 0.0) {
+    const double slack = frame.deadline_s - frame.timestamp_s;
+    if (require_safety_guard_ && slack <= 0.0) {
         return false;
     }
 
-    if (frame.data_ptr == nullptr || frame.data_size_bytes == 0) {
+    if (frame.payload.empty()) {
         return false;
     }
 
@@ -40,20 +50,60 @@ bool EventSelector::select(const Frame& frame, Event& event) const {
         return false;
     }
 
-    const double slack = std::max(frame.remaining_slack_s, 0.001);
-    const double scheduling_priority = value / slack;
-
+    const double clamped_slack = std::max(slack, kSlackEpsilonS);
     event.event_id = frame.frame_id;
     event.frame_id = frame.frame_id;
     event.created_at_s = frame.timestamp_s;
-    event.deadline_s = frame.timestamp_s + frame.remaining_slack_s;
-    event.priority = frame.priority;
+    event.deadline_s = frame.deadline_s;
     event.value_score = value;
-    event.scheduling_priority = scheduling_priority;
-    event.data_ptr = frame.data_ptr;
-    event.data_size_bytes = frame.data_size_bytes;
+    event.scheduling_priority = value / clamped_slack;
+    event.payload = frame.payload;
 
     return true;
+}
+
+SelectionOutcome EventSelector::select_at(Frame frame, double now_s) const {
+    SelectionOutcome outcome;
+    const double selection_time = now_s + ingest_delay_s_;
+
+    if (frame.payload.empty()) {
+        outcome.status = SelectionStatus::EmptyPayload;
+        return outcome;
+    }
+
+    if (frame.deadline_s - selection_time <= 0.0) {
+        outcome.status = SelectionStatus::LateAtScheduling;
+        outcome.event.event_id = frame.frame_id;
+        outcome.event.frame_id = frame.frame_id;
+        outcome.event.created_at_s = frame.timestamp_s;
+        outcome.event.deadline_s = frame.deadline_s;
+        outcome.event.payload = std::move(frame.payload);
+        return outcome;
+    }
+
+    const double rarity = clamp01(frame.rarity);
+    const double uncertainty = clamp01(frame.uncertainty);
+    const double criticality = clamp01(frame.criticality);
+    const double similarity = clamp01(frame.similarity_penalty);
+
+    const double value =
+        weights_.rarity * rarity +
+        weights_.uncertainty * uncertainty +
+        weights_.criticality * criticality -
+        weights_.similarity * similarity;
+
+    const double slack =
+        std::max(frame.deadline_s - selection_time, kSlackEpsilonS);
+
+    outcome.status = SelectionStatus::Selected;
+    outcome.event.event_id = frame.frame_id;
+    outcome.event.frame_id = frame.frame_id;
+    outcome.event.created_at_s = frame.timestamp_s;
+    outcome.event.deadline_s = frame.deadline_s;
+    outcome.event.value_score = value;
+    outcome.event.scheduling_priority = value / slack;
+    outcome.event.payload = std::move(frame.payload);
+    return outcome;
 }
 
 }  // namespace offload
