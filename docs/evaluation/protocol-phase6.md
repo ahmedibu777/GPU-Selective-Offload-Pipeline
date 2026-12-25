@@ -2,157 +2,165 @@
 
 ## Status
 
-PRE-REGISTERED — FROZEN PRIOR TO EXECUTION  
-Baseline commit: `8effe84` (CPU-only C++17; Review 1 documents remain frozen and historical).
+PRE-REGISTERED — FROZEN PRIOR TO EXECUTION
 
-## Scope and Exclusions
+Baseline: clean Review 1 `main` @ `8c2185d`. Review 1 documents remain frozen and historical.
 
-This protocol pre-registers the deterministic CPU-only evaluation of **Guarded Selective Priority (GSP)** versus **FIFO** offload under controlled synthetic simulation.
+This document is the locked Phase 6 contract recovered from the handover specification. It is committed **before** any 1,020-run sweep is executed. No Phase 6 CSV numbers have been inspected for this registration.
 
-- **In scope:** C++17 simulation, stateless `SafetyGuard`, serial `LocalProcessor` fallback, deterministic keyed channel oracle (`AttemptKey`), MECE outcome accounting, and exact non-parametric statistical inference across paired seeds.
-- **Out of scope:** CUDA kernels, TensorRT engines, GPU timing, Jetson hardware claims, and real-sensor latency measurements. No physical-hardware throughput claims are made.
+## Scope and exclusions
 
-## Locked Design Controls
+This protocol pre-registers a deterministic CPU-only C++17 simulation of selective sensor-frame offload.
 
-### 1. Operating Modes (Dual-Mode Comparison)
+- **In scope:** synthetic seeded traces, RAII payloads, three operating modes, bounded `std::multiset` queue, stateless `SafetyGuard`, serial `LocalProcessor`, 64 KiB chunked transport with a keyed `AttemptKey` oracle, mutually exclusive outcome accounting, and seed-level exact sign tests.
+- **Out of scope:** CUDA, TensorRT, GPU timing, Jetson hardware, live sensors, and nuScenes/KITTI replay.
 
-| Mode ID | Policy | Selection & Safety Guard | Queueing & Fallback |
+All numeric constants below are `REVIEW_1_PLACEHOLDER` simulation parameters, not calibrated vehicle measurements.
+
+## Locked design controls
+
+### 1. Operating modes
+
+| Mode ID | Name | Selection and guard | Queueing and fallback |
 |---|---|---|---|
-| `fifo` | FIFO Baseline | No value filtering; no `SafetyGuard` | Arrival-order bounded queue |
-| `gsp` | Guarded Selective Priority | Value scoring + stateless `SafetyGuard` ($T_{\text{tx}} + T_{\text{remote}} + N_{\text{chunks}} \cdot T_{\text{ret}} \le D_i$) | Priority queue by $P_i = S_i / D_i$; serial `LocalProcessor` fallback where configured |
+| `fifo` | FIFO | Bypasses value-priority sorting. Frames enter the bounded queue in arrival order. | Arrival-order service. No `SafetyGuard`. No `LocalProcessor`. |
+| `guarded` | Guarded | `EventSelector` computes \(S_i\), \(D_i = \max(\epsilon, d_i - t_{\text{now}})\), \(P_i = S_i / D_i\) with \(\epsilon = 1\,\text{ms}\). Stateless `SafetyGuard` uses \(T_{\text{tx}} + T_{\text{remote}} + N_{\text{chunks}} \cdot T_{\text{ret}} \le D_i\). | Highest \(P_i\) first; `arrival_seq` FIFO tie-break. Guard reject uses serial `LocalProcessor`. |
+| `guarded-nofallback` | Guarded-NoFallback | Same scoring, queueing, and `SafetyGuard` as Guarded. | Guard reject is recorded as `N8`. Local fallback is disabled. |
 
-### 2. Seeds and Simulation Horizon
+All three modes consume the same ordered frame stream for a given `(scenario, seed)` and query the same keyed oracle `AttemptKey(seed, frame_id, chunk_index, attempt)`.
 
-- **Seeds:** Integer seeds `101` through `130` inclusive (**$K = 30$ independent seeds**).
-- **Generation window:** Half-open interval $[0.0,\; 10.0)$ s. Frames with `arrival_time_s >= 10.0` are **not** generated and are excluded from `generated`.
-- **Horizon close ($T_H$):** **`10.0 s`** exact. Terminal events occurring at $t \le 10.0\text{ s}$ (closed right boundary) are recorded normally; frames without a terminal event at $t \le 10.0\text{ s}$ are censored as `R` (`ResidualInHorizon`).
-- **Cross-mode frame identity:** For each `(scenario, seed)`, both modes MUST consume the exact same ordered frame stream (`frame_id`, `timestamp_s`, `data_size_bytes`, `deadline_s`, and scoring attributes) and the exact same stateless `AttemptKey(seed, frame_id, chunk_index, attempt)` channel oracle.
+### 2. Seeds, horizon, and queue
 
-## Frozen 1,020-Run Experiment Matrix
+- **Seeds:** integers `101` through `130` inclusive (\(K = 30\)).
+- **Horizon:** \(T_H = 10.0\,\text{s}\). Frames are generated on \([0.0, 10.0)\).
+- **Ingest delay:** configurable `ingest_delay_s` (default `0.0`).
+- **Queue:** `std::multiset` with default capacity **64**, `evict_lowest()` when the queue is full and \(P_{\text{new}} > P_{\min}\) (`N6`); otherwise admission reject (`R`).
+- **Transport:** chunk size \(\le 65{,}536\) bytes, ACK timeout \(100\,\text{ms}\), at most 3 attempts per chunk.
+- **Packet loss placeholder:** \(0.5\%\), matching the Review 1 urban-cellular reference. Oracle outcomes depend only on `AttemptKey` and this loss rate.
 
-The matrix uses three one-factor-at-a-time (OFAT) sweeps around a single shared nominal anchor **`S0`**, deduplicated so `S0` is executed once per `(mode, seed)`:
+### 3. Scoring and guard
 
-- **Shared Nominal Anchor `S0`:** `bandwidth_mbps = 8.0` (matching Review 1's urban-cellular reference rate), `queue_capacity = 32` frames, `deadline_multiplier = 1.00`.
+\[
+S_i = w_1 R_i + w_2 U_i + w_3 C_i - w_4 A_i
+\]
 
-| Experiment | Swept Factor | Levels (nominal marked `*`) | Total Levels | Unique Beyond `S0` |
+Default weights: \(\{0.30, 0.25, 0.35, 0.10\}\). Non-positive scores are accepted.
+
+\[
+D_i = \max(\epsilon, d_i - t_{\text{now}}),\qquad \epsilon = 1\,\text{ms}
+\]
+
+If \(d_i - t_{\text{now}} \le 0\) at selection time, the frame is `N1` (`LateAtScheduling`) and does not enter the queue.
+
+The guard is an optimistic success-path check. Invalid or missing estimates are unreachable. Retries and link backlog are outside the inequality.
+
+## Frozen 1,020-run experiment matrix
+
+Default cell unless a sweep overrides it: bandwidth \(8\,\text{Mbps}\) for the demo only. The confirmatory matrix does **not** introduce an `S0`/`gsp` dual-mode redesign.
+
+| Experiment | Factors | Modes | Seeds | Runs |
 |---|---|---|---:|---:|
-| **E1** | Link bandwidth (Mbps) | `2, 4, 6, 8*, 12, 16, 24` | 7 | 6 |
-| **E2** | Queue capacity (frames) | `4, 8, 16, 32*, 64, 128` | 6 | 5 |
-| **E3** | Deadline multiplier | `0.50, 0.75, 1.00*, 1.25, 1.50, 2.00` | 6 | 5 |
+| **E1** Bandwidth sweep | \(\{1, 2, 5, 10, 20, 50\}\) Mbps; queue capacity 64; deadline multiplier \(1.0\) | FIFO, Guarded, Guarded-NoFallback | 101–130 | \(6 \times 3 \times 30 = 540\) |
+| **E2** Queue-capacity sensitivity | capacities \(\{8, 256\}\) at \(\{2, 10\}\) Mbps; deadline multiplier \(1.0\) | Guarded only | 101–130 | \(2 \times 2 \times 30 = 120\) |
+| **E3** Deadline-multiplier sensitivity | multipliers \(\{0.5\times, 2.0\times\}\) at \(\{2, 10\}\) Mbps; queue capacity 64 | FIFO, Guarded, Guarded-NoFallback | 101–130 | \(2 \times 2 \times 3 \times 30 = 360\) |
+| **Total** | | | | **1,020** |
 
-*(Exact level values above are frozen upon commit of this document; confirm before launching runs.)*
+CSV outputs, when later produced, live outside the repository in `../eval-output/`.
 
-### Run-Count Arithmetic
+## Outcome taxonomy and accounting invariant
 
-| Quantity | Formula | Count |
-|---|---|---:|
-| Unique scenarios | `1 (S0) + 6 (E1) + 5 (E2) + 5 (E3)` | **17** |
-| Operating modes | `{fifo, gsp}` | **2** |
-| Configurations | `17 \times 2` | **34** |
-| Seeds per configuration | `101..130` | **30** |
-| **Total unique runs** | **`17 \times 2 \times 30`** | **1,020** |
-| Paired seed differences (`gsp − fifo`) | `17 \times 30` | **510** |
+Every generated frame receives **exactly one** write-once outcome.
 
-## Outcome Taxonomy and Accounting Invariant
-
-Every frame generated in $[0.0, 10.0)$ s receives **exactly one** write-once terminal outcome:
-
-| Code | Name | Description |
+| Code | Locked name | Meaning |
 |---|---|---|
-| **C1** | `CompletedRemoteOnTime` | All chunks ACKed, `completion_time_s <= deadline_s`, and `completion_time_s <= 10.0` |
-| **C2** | `CompletedLocalOnTime` | Local fallback completed, `completion_time_s <= deadline_s`, and `completion_time_s <= 10.0` |
-| **N1** | `GuardRejectedNoFallback` | Rejected by `SafetyGuard` and not admitted to local fallback |
-| **N2** | `QueueAdmissionDrop` | Rejected upon arrival to a full offload queue (not evicted) |
-| **N3** | `RetryExhausted` | Chunk exhausted `max_attempts` with `t_exhaust <= deadline_s` and `t_exhaust <= 10.0` |
-| **N4** | `DeadlineMissRemote` | Remote path missed deadline (`t > deadline_s`) or expired inside horizon (`deadline_s <= 10.0`) |
-| **N5** | `DeadlineMissLocal` | Local path missed deadline (`t > deadline_s`) or expired inside horizon (`deadline_s <= 10.0`) |
-| **N6** | `QueueEvicted` | Admitted to offload queue, later displaced by higher-priority arrival before dispatch |
-| **N7** | `LocalQueueDropOrReject` | Routed to local fallback but dropped/rejected (full serial queue or invalid input) |
-| **N8** | `SelectorFilteredOut` | Filtered out by `EventSelector` prior to `SafetyGuard` and queueing |
-| **R** | `ResidualInHorizon` | Still queued, in-flight, or executing at `10.0 s` with no terminal event at `t <= 10.0` |
+| **C1** | On-time remote | Remote path finished on or before the deadline. |
+| **C2** | On-time local | Local fallback finished on or before the deadline. |
+| **N1** | `LateAtScheduling` | Deadline already passed at selection/ingest. |
+| **N2** | `RemoteLate` | Remote path completed after the deadline. |
+| **N3** | `OffloadFailed` | A chunk exhausted 3 ACK attempts. |
+| **N4** | Local late (started) | Local processing started in time but finished after the deadline. |
+| **N5** | Local late (busy) | Serial local processor was still busy at/after the deadline, so processing could not start in time. |
+| **N6** | `EvictedFromQueue` | Resident frame displaced by a strictly higher-priority arrival. |
+| **N7** | `PendingAtHorizon` | Still queued, in-flight, or executing when the 10 s horizon closes. |
+| **N8** | `GuardRejectedNoFallback` | `SafetyGuard` rejected the frame in Guarded-NoFallback. |
+| **R** | `AdmissionRejected` | Queue full and \(P_{\text{new}} \le P_{\min}\). Reported separately. |
 
-### Exact Conservation Invariant (Hard Fail)
+`N4`/`N5` are the locked local-late pair. The table above is the implementation distinction used by `LocalProcessor`.
 
-Any run violating the identity below is **invalid** and aborts aggregation:
+### Conservation invariant
+
+Any run that violates this identity is invalid:
 
 ```text
 C1 + C2 + N1 + N2 + N3 + N4 + N5 + N6 + N7 + N8 + R == generated
 ```
 
-### Outcome Precedence (Highest to Lowest)
+`scripts/verify_accounting.py` checks the identity on exported CSVs.
 
-1. `N8` (`SelectorFilteredOut`)
-2. `N1` (`GuardRejectedNoFallback`) — skipped when routed to local fallback
-3. `N2` (`QueueAdmissionDrop`) / `N6` (`QueueEvicted`) — skipped if routed to local fallback
-4. `N7` (`LocalQueueDropOrReject`)
-5. Terminal execution outcome at $t \le 10.0\text{ s}$:
-   - Retry exhaustion vs. deadline miss: `t_exhaust <= deadline_s` yields **`N3`** (exact tie counts as `N3`); `t_exhaust > deadline_s` yields **`N4`** (provided `deadline_s <= 10.0`).
-   - Late completion (`completion_time_s > deadline_s`, `<= 10.0`) yields **`N4`** (remote) or **`N5`** (local).
-   - On-time completion (`completion_time_s <= deadline_s`, `<= 10.0`) yields **`C1`** (remote) or **`C2`** (local).
-   - Incomplete/in-flight at `10.0 s` with `deadline_s <= 10.0` yields **`N4`** or **`N5`**.
-6. `R` (`ResidualInHorizon`) — no terminal event occurred at $t \le 10.0\text{ s}$.
+### Path rules
 
-## Metric Definitions
+1. `N1` is assigned at ingest/selection, before queue admission.
+2. Queue admission: full and \(P_{\text{new}} > P_{\min}\) evicts the lowest resident as `N6`; otherwise the new frame is `R`.
+3. At dispatch, Guarded/Guarded-NoFallback consult `SafetyGuard`. FIFO skips the guard and sends remotely.
+4. Guard pass → `OffloadWorker` with keyed retries. Retry exhaustion → `N3`. Otherwise remote completion → `C1` or `N2`.
+5. Guard fail in Guarded → `LocalProcessor` → `C2`, `N4`, or `N5`.
+6. Guard fail in Guarded-NoFallback → `N8`.
+7. Anything without a terminal outcome at \(t = 10.0\,\text{s}\) → `N7`.
 
-### Primary Confirmatory Metric: Deadline Completion Rate (DCR)
+## Metric definitions
 
-```text
-DCR = (C1 + C2) / generated
-```
-
-`R` is deliberately retained in the denominator so that stalling frames past the 10.0 s horizon cannot artificially inflate completion rate, and so both modes share the identical denominator `generated` for every `(scenario, seed)`.
-
-### Secondary Diagnostic (Sensitivity Only)
+### Primary metric: Deadline Compliance Rate (DCR)
 
 ```text
-DCR_resolved = (C1 + C2) / (generated - R)     [NA if generated == R]
+DCR = (C1 + C2) / (C1 + C2 + N1 + N2 + N3 + N4 + N5 + N6 + N7 + N8)
 ```
 
-Also log per run (non-confirmatory diagnostics): individual `C1..R` counts, `in_flight_chunks`, `in_flight_bytes`, transmitted bytes, chunk retries, and `eviction_count` vs. `admission_drop_count`.
+`R` is excluded from the DCR denominator and reported separately.
 
-## Pre-Registered Statistical Rules
-
-### 1. Unit of Inference: Seed-Level Paired Differences
-
-Frames within a single 10 s run share queue state and link serialization and are **not** i.i.d. All hypothesis tests operate exclusively on seed-level paired differences within each scenario $s \in \{1, \dots, 17\}$:
-
-$$\Delta_{s,k} = \text{DCR}_{\text{gsp}}(s, k) - \text{DCR}_{\text{fifo}}(s, k), \qquad k \in \{101, \dots, 130\}.$$
-
-### 2. Two-Sided Exact Sign Test
-
-Following Dixon & Mood (1946):
-
-- Discard exact zero ties: $n_+ = |\{k : \Delta_{s,k} > 0\}|$, $n_- = |\{k : \Delta_{s,k} < 0\}|$, $n_0 = |\{k : \Delta_{s,k} = 0\}|$, effective sample size $n = n_+ + n_- = 30 - n_0$.
-- Exact two-sided p-value under $H_0: P(\Delta > 0) = P(\Delta < 0) = 0.5$:
-
-$$p_s = \min\!\left(1.0,\; 2 \sum_{j=0}^{\min(n_+, n_-)} \binom{n}{j} 0.5^{n}\right).$$
-
-### 3. Multiple-Comparison Correction (Bonferroni)
-
-Following Dunn (1961), family-wise error rate is controlled at $\alpha_{\text{FWER}} = 0.05$ across the full confirmatory family of **$m = 17$ unique scenarios** (counting `S0` once):
-
-$$\alpha_{\text{Bonf}} = \frac{0.05}{17} \approx 0.002941.$$
-
-Per-sweep families (E1: $m=7$, E2: $m=6$, E3: $m=6$) may be reported only as clearly labeled secondary sensitivity checks.
-
-### 4. Exact `n < 10` Rule (Tie-Depleted Cells)
-
-If exact ties reduce the effective non-tied seed count to **`n < 10`**, the cell is labeled:
+### Robustness metric
 
 ```text
-INCONCLUSIVE — UNDERPOWERED (n < 10)
+DCR_all = (C1 + C2) / generated
 ```
 
-No reject/fail-to-reject claim is made for that cell. **Mathematical justification:** under a two-sided exact sign test at $\alpha_{\text{Bonf}} = 0.05/17 \approx 0.002941$, even a unanimous split cannot reject for $n \le 9$:
+Always report the `R` count beside DCR and `DCR_all`. Deadline-miss rate alone is not a Phase 6 confirmatory metric.
 
-- $n = 9$ unanimous ($9/0$): $p = 2 \cdot 0.5^9 = 1/256 \approx 0.003906 > 0.002941$ (cannot reject).
-- $n = 10$ unanimous ($10/0$): $p = 2 \cdot 0.5^{10} = 1/512 \approx 0.001953 < 0.002941$ (first rejectable $n$).
+## Pre-registered statistical rules
 
-Descriptive statistics (median $\Delta$, IQR, $n_+$, $n_-$, $n_0$) MUST still be reported for every cell, including `n < 10` cells and null/adverse outcomes.
+### Unit of inference
 
-## Mandatory Pre-Run Gate
+The statistical unit is the seed-level paired difference on seeds `101–130`. Frames inside one 10 s run are not treated as i.i.d.
 
-All 5 boundary/accounting tests MUST pass under both Release and ASan/UBSan (`ctest`) before executing the 1,020-run matrix:
+Confirmatory pairs:
+
+- Guarded − FIFO
+- Guarded − Guarded-NoFallback
+
+E1 contributes these pairs at each of 6 bandwidths. E3 contributes them at each of 4 `(multiplier, bandwidth)` cells. E2 is a Guarded-only sensitivity sweep and is descriptive unless a later amendment says otherwise.
+
+### Two-sided exact sign test
+
+Discard exact zero ties. Let \(n = n_+ + n_-\). The two-sided exact p-value is
+
+\[
+p = \min\!\left(1.0,\; 2 \sum_{j=0}^{\min(n_+, n_-)} \binom{n}{j} 0.5^{n}\right).
+\]
+
+### Bonferroni correction
+
+Family-wise \(\alpha = 0.05\). The confirmatory family is the set of seed-paired Guarded−FIFO and Guarded−GuardNoFallback tests on E1 and E3:
+
+\[
+m = (6 \times 2) + (4 \times 2) = 20, \qquad \alpha_{\text{Bonf}} = 0.05 / 20 = 0.0025.
+\]
+
+### `n < 10` rule
+
+If ties leave \(n < 10\), the cell is labelled `UNDETERMINED (n < 10)`. No reject / fail-to-reject claim is made. Descriptive statistics are still reported. Sign-test significance measures directional consistency, not practical effect size.
+
+## Mandatory pre-run gate
+
+These tests must pass under Release and ASan/UBSan `ctest` before the 1,020-run matrix is executed:
 
 1. `test_outcome_precedence`
 2. `test_horizon_boundary`
@@ -160,6 +168,12 @@ All 5 boundary/accounting tests MUST pass under both Release and ASan/UBSan (`ct
 4. `test_retry_exhaustion`
 5. `test_accounting_invariant`
 
-## Deviation Policy
+The experiment runner, when later used, must refuse a live sweep unless this protocol file is already committed.
 
-Any post-registration change to parameters, outcomes, seeds, horizon, or statistical rules MUST be logged as a dated amendment below and reported as **exploratory**, never confirmatory.
+## Deviation policy
+
+Any post-registration change to modes, outcome names, queue default, matrix levels, seeds, horizon, oracle keying, or statistical rules must be logged below as a dated amendment and reported as exploratory, never confirmatory.
+
+### Amendments
+
+None at registration.

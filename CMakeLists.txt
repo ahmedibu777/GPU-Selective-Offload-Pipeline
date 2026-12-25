@@ -40,6 +40,9 @@ add_library(offload_core
     src/safety_guard.cpp
     src/local_processor.cpp
     src/attempt_key.cpp
+    src/outcome_audit.cpp
+    src/offload_pipeline.cpp
+    src/experiment.cpp
 )
 
 target_include_directories(offload_core
@@ -53,6 +56,9 @@ target_compile_options(offload_core PRIVATE
 
 add_executable(offload_pipeline src/main.cpp)
 target_link_libraries(offload_pipeline PRIVATE offload_core)
+
+add_executable(offload_sweep src/experiment_main.cpp)
+target_link_libraries(offload_sweep PRIVATE offload_core)
 
 if(BUILD_TESTING)
     enable_testing()

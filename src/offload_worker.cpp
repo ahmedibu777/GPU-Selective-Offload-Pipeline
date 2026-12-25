@@ -96,17 +96,65 @@ DispatchResult OffloadWorker::dispatch(const Event& event,
 
     const double link_mbps =
         estimates.link_mbps > 0.0 ? estimates.link_mbps : simulated_link_mbps_;
-    const double start_time = std::max(now_s, busy_until_s_);
-    const double tx_s =
-        (static_cast<double>(event.payload.size()) * 8.0) /
-        (link_mbps * 1'000'000.0);
-    result.bytes_sent = event.payload.size();
-    result.finish_time_s = start_time + tx_s + estimates.remote_processing_s;
-    busy_until_s_ = result.finish_time_s;
+    const double return_delay_s =
+        estimates.return_delay_s >= 0.0 ? estimates.return_delay_s : 0.0;
+    const double ack_timeout_s =
+        estimates.ack_timeout_s > 0.0 ? estimates.ack_timeout_s : kAckTimeoutS;
+    const double remote_s =
+        estimates.remote_processing_s >= 0.0 ? estimates.remote_processing_s
+                                             : 0.0;
+
+    double now = std::max(now_s, busy_until_s_);
+    std::size_t remaining = event.payload.size();
+    std::uint32_t chunk_index = 0;
+    bool failed = false;
+
     metrics_.bytes_generated += event.payload.size();
-    metrics_.bytes_sent += event.payload.size();
     ++metrics_.events_selected;
     ++metrics_.frames_seen;
+
+    while (remaining > 0 && !failed) {
+        const std::size_t chunk_bytes = std::min(remaining, kMaxChunkBytes);
+        const double tx_s =
+            (static_cast<double>(chunk_bytes) * 8.0) / (link_mbps * 1'000'000.0);
+        bool acked = false;
+
+        for (std::uint32_t attempt = 0; attempt < kMaxAttempts; ++attempt) {
+            now += tx_s;
+            result.bytes_sent += chunk_bytes;
+            metrics_.bytes_sent += chunk_bytes;
+            ++result.attempts_used;
+
+            const AttemptKey key{seed_, event.frame_id, chunk_index, attempt};
+            if (chunk_acked(key)) {
+                now += return_delay_s;
+                acked = true;
+                break;
+            }
+            now += ack_timeout_s;
+        }
+
+        if (!acked) {
+            failed = true;
+            break;
+        }
+
+        remaining -= chunk_bytes;
+        ++chunk_index;
+    }
+
+    if (!failed) {
+        now += remote_s;
+    }
+
+    result.finish_time_s = now;
+    busy_until_s_ = now;
+
+    if (failed) {
+        result.outcome = OutcomeCode::N3OffloadFailed;
+        ++metrics_.deadline_misses;
+        return result;
+    }
 
     if (result.finish_time_s <= event.deadline_s) {
         result.outcome = OutcomeCode::C1OnTimeRemote;
@@ -118,8 +166,7 @@ DispatchResult OffloadWorker::dispatch(const Event& event,
 }
 
 bool OffloadWorker::chunk_acked(const AttemptKey& key) const {
-    (void)key;
-    return packet_loss_percent_ <= 0.0;
+    return attempt_succeeds(key, packet_loss_percent_);
 }
 
 const OffloadMetrics& OffloadWorker::metrics() const {

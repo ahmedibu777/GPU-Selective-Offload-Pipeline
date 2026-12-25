@@ -1,114 +1,105 @@
-#include <algorithm>
-#include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <vector>
 
-#include "offload/outcome.hpp"
+#include "offload/experiment.hpp"
+#include "offload/offload_pipeline.hpp"
+#include "offload/outcome_audit.hpp"
+#include "offload/priority_queue.hpp"
 #include "test_check.hpp"
 
-namespace {
-
-struct QueueItem {
-    std::uint64_t frame_id{};
-    double priority{};
-};
-
-// Bounded priority queue with explicit admission drop (N2) vs eviction (N6) counters.
-struct EvictingQueue {
-    std::size_t capacity{};
-    std::vector<QueueItem> items;
-    std::vector<std::uint64_t> admitted_drops;  // N2
-    std::vector<std::uint64_t> evicted;         // N6
-
-    void push(const QueueItem& incoming) {
-        if (items.size() < capacity) {
-            items.push_back(incoming);
-            return;
-        }
-        auto victim = std::min_element(
-            items.begin(), items.end(),
-            [](const QueueItem& a, const QueueItem& b) {
-                return a.priority < b.priority;
-            });
-        if (incoming.priority > victim->priority) {
-            evicted.push_back(victim->frame_id);
-            *victim = incoming;
-        } else {
-            admitted_drops.push_back(incoming.frame_id);
-        }
-    }
-};
-
-}  // namespace
-
 int main() {
-    using offload::Outcome;
-    offload::OutcomeLedger ledger;
+    CHECK(offload::kDefaultQueueCapacity == 64);
+    CHECK(offload::PriorityQueue{}.capacity() == 64);
 
-    // Register 13 generated frames inside [0, 10.0 s) covering all 11 MECE buckets.
-    for (std::uint64_t id = 0; id < 13; ++id) {
-        CHECK(ledger.register_generated(id, static_cast<double>(id) * 0.5, offload::kPhase6HorizonS));
+    const auto matrix = offload::build_phase6_matrix();
+    CHECK(matrix.size() == 1020);
+
+    std::size_t e1 = 0;
+    std::size_t e2 = 0;
+    std::size_t e3 = 0;
+    for (const auto& cell : matrix) {
+        if (cell.experiment == offload::ExperimentId::E1BandwidthSweep) {
+            ++e1;
+            CHECK(cell.simulated_link_mbps == 1.0 ||
+                  cell.simulated_link_mbps == 2.0 ||
+                  cell.simulated_link_mbps == 5.0 ||
+                  cell.simulated_link_mbps == 10.0 ||
+                  cell.simulated_link_mbps == 20.0 ||
+                  cell.simulated_link_mbps == 50.0);
+        } else if (cell.experiment == offload::ExperimentId::E2QueueCapacity) {
+            ++e2;
+            CHECK(cell.mode == offload::OperatingMode::Guarded);
+            CHECK(cell.queue_capacity == 8 || cell.queue_capacity == 256);
+        } else {
+            ++e3;
+        }
+        CHECK(cell.mode == offload::OperatingMode::Fifo ||
+              cell.mode == offload::OperatingMode::Guarded ||
+              cell.mode == offload::OperatingMode::GuardedNoFallback);
+    }
+    CHECK(e1 == 540);
+    CHECK(e2 == 120);
+    CHECK(e3 == 360);
+
+    offload::PipelineConfig config;
+    config.mode = offload::OperatingMode::Guarded;
+    config.seed = 101;
+    config.simulated_link_mbps = 10.0;
+    config.packet_loss_percent = 0.5;
+    config.queue_capacity = 2;
+    config.horizon_s = 10.0;
+    config.estimates.valid = true;
+    config.estimates.local_processing_s = 0.020;
+    config.estimates.remote_processing_s = 0.005;
+    config.estimates.return_delay_s = 0.010;
+
+    std::vector<offload::Frame> frames;
+    for (std::uint64_t i = 0; i < 8; ++i) {
+        offload::Frame frame;
+        frame.frame_id = i;
+        frame.timestamp_s = static_cast<double>(i) * 0.01;
+        frame.deadline_s = frame.timestamp_s + 0.40;
+        frame.rarity = 0.2 + 0.1 * static_cast<double>(i);
+        frame.uncertainty = 0.5;
+        frame.criticality = 0.4;
+        frame.similarity_penalty = 0.05;
+        frame.payload.assign(4096, static_cast<std::uint8_t>(i + 1));
+        frames.push_back(std::move(frame));
     }
 
-    // Queue accounting sub-test: capacity 2, 4 pushes -> 2 resident, 1 eviction (N6), 1 drop (N2).
-    EvictingQueue q{2};
-    q.push({5, 1.0});   // resident
-    q.push({0, 5.0});   // resident
-    q.push({3, 10.0});  // evicts frame 5 (lowest priority 1.0 < 10.0) -> N6
-    q.push({1, 2.0});   // dropped on admission (2.0 <= min resident 5.0) -> N2
+    offload::OffloadPipeline pipeline(config);
+    const offload::PipelineResult result = pipeline.run(std::move(frames));
+    CHECK(result.invariant_holds);
+    CHECK(result.counts.generated() == 8);
+    CHECK(pipeline.audit().invariant_holds(8));
 
-    CHECK(q.items.size() == 2);
-    CHECK(q.evicted.size() == 1 && q.evicted[0] == 5);
-    CHECK(q.admitted_drops.size() == 1 && q.admitted_drops[0] == 1);
-    CHECK(q.items.size() + q.evicted.size() + q.admitted_drops.size() == 4);
+    const std::uint64_t lhs = result.counts.c1 + result.counts.c2 +
+                              result.counts.n1 + result.counts.n2 +
+                              result.counts.n3 + result.counts.n4 +
+                              result.counts.n5 + result.counts.n6 +
+                              result.counts.n7 + result.counts.n8 +
+                              result.counts.r;
+    CHECK(lhs == 8);
 
-    // Assign exactly one outcome to every generated frame (exercises all 11 buckets >= 1).
-    CHECK(ledger.record_outcome(0,  Outcome::C1_CompletedRemoteOnTime));
-    CHECK(ledger.record_outcome(1,  Outcome::N2_QueueAdmissionDrop));
-    CHECK(ledger.record_outcome(2,  Outcome::C2_CompletedLocalOnTime));
-    CHECK(ledger.record_outcome(3,  Outcome::C1_CompletedRemoteOnTime));
-    CHECK(ledger.record_outcome(4,  Outcome::N1_GuardRejectedNoFallback));
-    CHECK(ledger.record_outcome(5,  Outcome::N6_QueueEvicted));
-    CHECK(ledger.record_outcome(6,  Outcome::N3_RetryExhausted));
-    CHECK(ledger.record_outcome(7,  Outcome::N4_DeadlineMissRemote));
-    CHECK(ledger.record_outcome(8,  Outcome::N5_DeadlineMissLocal));
-    CHECK(ledger.record_outcome(9,  Outcome::N7_LocalQueueDropOrReject));
-    CHECK(ledger.record_outcome(10, Outcome::N8_SelectorFilteredOut));
-    CHECK(ledger.record_outcome(11, Outcome::R_ResidualInHorizon));
-    CHECK(ledger.record_outcome(12, Outcome::C1_CompletedRemoteOnTime));
-
-    // Double-finalization must be rejected and leave counts untouched.
-    CHECK(!ledger.record_outcome(0, Outcome::N4_DeadlineMissRemote));
-    CHECK(!ledger.record_outcome(999, Outcome::C1_CompletedRemoteOnTime));
-
-    // Every single outcome bucket must be populated (no dead/untested codes).
-    for (std::size_t i = 0; i < static_cast<std::size_t>(Outcome::Count); ++i) {
-        CHECK(ledger.count(static_cast<Outcome>(i)) >= 1);
+    config.mode = offload::OperatingMode::GuardedNoFallback;
+    offload::OffloadPipeline ablation(config);
+    std::vector<offload::Frame> tight;
+    for (std::uint64_t i = 0; i < 4; ++i) {
+        offload::Frame frame;
+        frame.frame_id = 100 + i;
+        frame.timestamp_s = static_cast<double>(i) * 0.05;
+        frame.deadline_s = frame.timestamp_s + 0.001;
+        frame.rarity = 0.8;
+        frame.uncertainty = 0.8;
+        frame.criticality = 0.8;
+        frame.similarity_penalty = 0.0;
+        frame.payload.assign(64 * 1024, 4);
+        tight.push_back(std::move(frame));
     }
-
-    // Core conservation invariant: C1 + C2 + N1 + N2 + N3 + N4 + N5 + N6 + N7 + N8 + R == generated.
-    const std::uint64_t lhs =
-        ledger.count(Outcome::C1_CompletedRemoteOnTime) +
-        ledger.count(Outcome::C2_CompletedLocalOnTime) +
-        ledger.count(Outcome::N1_GuardRejectedNoFallback) +
-        ledger.count(Outcome::N2_QueueAdmissionDrop) +
-        ledger.count(Outcome::N3_RetryExhausted) +
-        ledger.count(Outcome::N4_DeadlineMissRemote) +
-        ledger.count(Outcome::N5_DeadlineMissLocal) +
-        ledger.count(Outcome::N6_QueueEvicted) +
-        ledger.count(Outcome::N7_LocalQueueDropOrReject) +
-        ledger.count(Outcome::N8_SelectorFilteredOut) +
-        ledger.count(Outcome::R_ResidualInHorizon);
-
-    CHECK(ledger.generated() == 13);
-    CHECK(lhs == ledger.generated());
-    CHECK(ledger.invariant_holds());
-
-    // Exact DCR definition: (C1 + C2) / generated = (3 + 1) / 13.
-    const double expected_dcr = 4.0 / 13.0;
-    CHECK(std::fabs(ledger.dcr() - expected_dcr) < 1e-12);
+    const offload::PipelineResult ablation_result = ablation.run(std::move(tight));
+    CHECK(ablation_result.invariant_holds);
+    CHECK(ablation_result.counts.generated() == 4);
 
     return EXIT_SUCCESS;
 }

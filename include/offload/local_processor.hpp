@@ -1,57 +1,33 @@
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
-#include <deque>
+#include "offload/common/frame.hpp"
+#include "offload/common/types.hpp"
 
 namespace offload {
 
-struct LocalProcessorConfig {
-    double base_service_time_s{0.0};
-    double per_byte_time_s{0.0};
-    std::size_t queue_capacity{0};  // 0 = direct serial execution (no waiting queue limit)
+struct LocalResult {
+    OutcomeCode outcome{OutcomeCode::N4LocalLate};
+    double finish_time_s{};
 };
 
-struct LocalJob {
-    std::uint64_t frame_id{};
-    double arrival_time_s{};
-    double deadline_s{};
-    std::size_t payload_bytes{};
-};
-
-struct LocalJobResult {
-    std::uint64_t frame_id{};
-    bool admitted{false};
-    bool invalid_input{false};
-    double start_time_s{0.0};
-    double service_time_s{0.0};
-    double completion_time_s{0.0};
-    double deadline_s{0.0};
-};
-
-// Serial, non-preemptive FIFO local CPU fallback model.
-// - If queue_capacity > 0, jobs waiting past queue_capacity are rejected at arrival (N7).
-// - Rejected jobs never advance busy_until_s_.
+// Serial local fallback. One event at a time.
+//   C2: finishes on or before the deadline
+//   N4: processing starts in time but finishes after the deadline
+//   N5: the serial processor is still busy at/after the deadline, so
+//       processing cannot start in time
 class LocalProcessor {
 public:
-    explicit LocalProcessor(const LocalProcessorConfig& config);
+    LocalProcessor() = default;
 
-    LocalJobResult submit(const LocalJob& job);
-    void reset() noexcept;
+    LocalResult run(const Event& event,
+                    const TimingEstimates& estimates,
+                    double now_s);
 
-    double busy_until_s() const noexcept;
-    std::uint64_t admitted_count() const noexcept;
-    std::uint64_t rejected_count() const noexcept;
+    double busy_until_s() const;
+    void reset();
 
 private:
-    double compute_service_time_s(std::size_t payload_bytes) const noexcept;
-    void retire_finished(double arrival_time_s);
-
-    LocalProcessorConfig config_;
     double busy_until_s_{0.0};
-    std::deque<double> active_completion_times_;
-    std::uint64_t admitted_count_{0};
-    std::uint64_t rejected_count_{0};
 };
 
 }  // namespace offload

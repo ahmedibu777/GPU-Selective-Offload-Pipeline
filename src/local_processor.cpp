@@ -5,89 +5,45 @@
 
 namespace offload {
 
-LocalProcessor::LocalProcessor(const LocalProcessorConfig& config)
-    : config_{config} {}
+LocalResult LocalProcessor::run(const Event& event,
+                                const TimingEstimates& estimates,
+                                double now_s) {
+    LocalResult result;
+    result.finish_time_s = now_s;
 
-double LocalProcessor::compute_service_time_s(std::size_t payload_bytes) const noexcept {
-    return config_.base_service_time_s +
-           static_cast<double>(payload_bytes) * config_.per_byte_time_s;
-}
+    const bool invalid =
+        event.payload.empty() || !estimates.valid ||
+        !std::isfinite(estimates.local_processing_s) ||
+        estimates.local_processing_s < 0.0 || !std::isfinite(now_s) ||
+        !std::isfinite(event.deadline_s);
 
-void LocalProcessor::retire_finished(double arrival_time_s) {
-    while (!active_completion_times_.empty() &&
-           active_completion_times_.front() <= arrival_time_s) {
-        active_completion_times_.pop_front();
-    }
-}
-
-LocalJobResult LocalProcessor::submit(const LocalJob& job) {
-    LocalJobResult result;
-    result.frame_id = job.frame_id;
-    result.deadline_s = job.deadline_s;
-
-    const bool bad_config =
-        !std::isfinite(config_.base_service_time_s) || config_.base_service_time_s < 0.0 ||
-        !std::isfinite(config_.per_byte_time_s) || config_.per_byte_time_s < 0.0;
-    const bool bad_job =
-        job.payload_bytes == 0 ||
-        !std::isfinite(job.arrival_time_s) ||
-        !std::isfinite(job.deadline_s);
-
-    if (bad_config || bad_job) {
-        result.admitted = false;
-        result.invalid_input = true;
-        ++rejected_count_;
+    if (invalid) {
+        result.outcome = OutcomeCode::N4LocalLate;
         return result;
     }
 
-    retire_finished(job.arrival_time_s);
-
-    if (config_.queue_capacity > 0 &&
-        active_completion_times_.size() >= config_.queue_capacity) {
-        result.admitted = false;
-        ++rejected_count_;
+    const double start_time_s = std::max(now_s, busy_until_s_);
+    if (start_time_s > event.deadline_s) {
+        result.outcome = OutcomeCode::N5LocalBusyPastDeadline;
+        result.finish_time_s = start_time_s;
         return result;
     }
 
-    const double service_time_s = compute_service_time_s(job.payload_bytes);
-    const double start_time_s = std::max(job.arrival_time_s, busy_until_s_);
-    const double completion_time_s = start_time_s + service_time_s;
-
-    if (!std::isfinite(completion_time_s)) {
-        result.admitted = false;
-        result.invalid_input = true;
-        ++rejected_count_;
-        return result;
-    }
-
-    busy_until_s_ = completion_time_s;
-    active_completion_times_.push_back(completion_time_s);
-    ++admitted_count_;
-
-    result.admitted = true;
-    result.start_time_s = start_time_s;
-    result.service_time_s = service_time_s;
-    result.completion_time_s = completion_time_s;
+    const double finish_time_s = start_time_s + estimates.local_processing_s;
+    busy_until_s_ = finish_time_s;
+    result.finish_time_s = finish_time_s;
+    result.outcome = finish_time_s <= event.deadline_s
+                         ? OutcomeCode::C2OnTimeLocal
+                         : OutcomeCode::N4LocalLate;
     return result;
 }
 
-void LocalProcessor::reset() noexcept {
-    busy_until_s_ = 0.0;
-    active_completion_times_.clear();
-    admitted_count_ = 0;
-    rejected_count_ = 0;
-}
-
-double LocalProcessor::busy_until_s() const noexcept {
+double LocalProcessor::busy_until_s() const {
     return busy_until_s_;
 }
 
-std::uint64_t LocalProcessor::admitted_count() const noexcept {
-    return admitted_count_;
-}
-
-std::uint64_t LocalProcessor::rejected_count() const noexcept {
-    return rejected_count_;
+void LocalProcessor::reset() {
+    busy_until_s_ = 0.0;
 }
 
 }  // namespace offload
