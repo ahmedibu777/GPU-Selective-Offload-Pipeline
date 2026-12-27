@@ -1,1 +1,305 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Selective Deadline-Aware Offload · Phase 6 Results</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --card: #141418;
+    --border: #2a2a32;
+    --text: #e8e8ed;
+    --muted: #8a8a9a;
+    --accent: #00d4ff;
+    --accent2: #7c5cff;
+    --success: #00ff9d;
+    --warning: #ffb800;
+    --danger: #ff3d71;
+    --fifo: #ff6b6b;
+    --guarded: #00d4ff;
+    --nofallback: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .hero {
+    padding: 80px 24px 60px;
+    text-align: center;
+    background: radial-gradient(ellipse at center, #1a1a24 0%, #0a0a0c 70%);
+    border-bottom: 1px solid var(--border);
+  }
+  .hero h1 {
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #fff, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 16px;
+  }
+  .hero .subtitle {
+    font-size: 1.25rem;
+    color: var(--muted);
+    max-width: 800px;
+    margin: 0 auto 32px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 6px 14px;
+    background: #1e1e28;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.85rem;
+    color: var(--accent);
+    margin: 4px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+  h2 {
+    font-size: 1.8rem;
+    margin: 48px 0 24px;
+    font-weight: 700;
+  }
+  h2 span { color: var(--accent); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .card:hover { transform: translateY(-4px); border-color: #3a3a4a; }
+  .card h3 { margin-bottom: 12px; font-size: 1.2rem; }
+  .metric {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2.4rem;
+    font-weight: 600;
+    color: var(--success);
+  }
+  .metric.small { font-size: 1.6rem; }
+  .label { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  .chart-container { position: relative; height: 340px; margin: 24px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    margin: 16px 0;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--muted); font-weight: 600; }
+  tr:hover td { background: #1a1a22; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .policy-fifo { color: var(--fifo); }
+  .policy-guarded { color: var(--guarded); }
+  .policy-nofallback { color: var(--nofallback); }
+  .formula {
+    background: #111116;
+    border-left: 4px solid var(--accent);
+    padding: 16px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    margin: 16px 0;
+    border-radius: 0 8px 8px 0;
+  }
+  .outcome-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+  .outcome {
+    background: #111116;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+  .outcome strong { color: var(--accent); }
+  footer {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 80px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .highlight { color: var(--warning); }
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="badge">Phase 6 Locked Sweep · 1,020 / 1,020 Invariant Pass</div>
+  <div class="badge">CPU-Only Deterministic Simulation</div>
+  <h1>Selective Deadline-Aware Offloading</h1>
+  <p class="subtitle">of Autonomous Vehicle Sensor Streams<br>When the network is constrained, send only what matters — on time.</p>
+  <div>
+    <span class="badge">FIFO vs Guarded vs Guarded-NoFallback</span>
+    <span class="badge">Safety Guard · Priority = Value / Slack</span>
+  </div>
+</div>
+
+<div class="container">
+  <h2>The Problem <span>We Solved</span></h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Bandwidth is Finite</h3>
+      <p>AV sensors generate more data than a constrained link can carry. Dumping everything (FIFO / upload-all) wastes the channel on low-value frames and misses deadlines on critical ones.</p>
+    </div>
+    <div class="card">
+      <h3>Deadlines Are Real</h3>
+      <p>A late critical detection is as bad as a missed one. The pipeline must decide, under uncertainty, which events are worth the transmission cost <em>right now</em>.</p>
+    </div>
+    <div class="card">
+      <h3>First Principles</h3>
+      <p>Score events by rarity, uncertainty, criticality, and redundancy. Rank by score divided by remaining deadline. Guard the transmission so you never start something that cannot finish on time.</p>
+    </div>
+  </div>
+
+  <h2>Key Results <span>at a Glance</span></h2>
+  <div class="grid">
+    <div class="card">
+      <div class="metric">1,020</div>
+      <div class="label">Deterministic runs · 100% accounting invariant</div>
+    </div>
+    <div class="card">
+      <div class="metric">~1.0</div>
+      <div class="label">Median DCR for Guarded at ≥5 Mbps (E1)</div>
+    </div>
+    <div class="card">
+      <div class="metric">+80–90%</div>
+      <div class="label">DCR lift vs FIFO at 1–2 Mbps (sign-test p ≪ 0.0025)</div>
+    </div>
+  </div>
+
+  <h2>Deadline Completion Rate <span>(DCR)</span></h2>
+  <p>DCR = (on-time remote + on-time local) / all admitted events. Higher is better. Guarded consistently dominates FIFO under tight bandwidth.</p>
+  <div class="chart-container">
+    <canvas id="dcrChart"></canvas>
+  </div>
+
+  <h2>Policies <span>Compared</span></h2>
+  <div class="grid">
+    <div class="card">
+      <h3 class="policy-fifo">FIFO</h3>
+      <p>Send everything in arrival order. Simple, but wastes bandwidth on redundant or low-value data and frequently misses deadlines when the link is slow.</p>
+    </div>
+    <div class="card">
+      <h3 class="policy-guarded">Guarded</h3>
+      <p>Score → prioritize by P = S / D → SafetyGuard checks if transmission can finish before deadline. Falls back to local processing when remote is unsafe. Best overall DCR.</p>
+    </div>
+    <div class="card">
+      <h3 class="policy-nofallback">Guarded-NoFallback</h3>
+      <p>Same selection and guard, but rejects instead of local fallback when the guard fails. Useful for measuring pure remote contribution.</p>
+    </div>
+  </div>
+
+  <h2>Scoring Formula</h2>
+  <div class="formula">
+    S<sub>i</sub> = 0.30·R<sub>i</sub> + 0.25·U<sub>i</sub> + 0.35·C<sub>i</sub> − 0.10·A<sub>i</sub><br>
+    D<sub>i</sub> = max(1 ms, deadline<sub>i</sub> − now)<br>
+    P<sub>i</sub> = S<sub>i</sub> / D<sub>i</sub>
+  </div>
+  <p>Higher priority for rare, uncertain, safety-critical, non-redundant events that are close to their deadline.</p>
+
+  <h2>Outcome Taxonomy</h2>
+  <p>Every generated frame ends in exactly one mutually exclusive outcome. The accounting invariant always holds.</p>
+  <div class="outcome-grid">
+    <div class="outcome"><strong>C1</strong> On-time remote</div>
+    <div class="outcome"><strong>C2</strong> On-time local</div>
+    <div class="outcome"><strong>N1</strong> Late at scheduling</div>
+    <div class="outcome"><strong>N2</strong> Remote late</div>
+    <div class="outcome"><strong>N3</strong> Transport failed</div>
+    <div class="outcome"><strong>N4/N5</strong> Local late</div>
+    <div class="outcome"><strong>N6</strong> Evicted</div>
+    <div class="outcome"><strong>N7</strong> Pending at horizon</div>
+    <div class="outcome"><strong>N8</strong> Guard rejected (no fallback)</div>
+    <div class="outcome"><strong>R</strong> Admission rejected</div>
+  </div>
+
+  <h2>Raw Data & Reproducibility</h2>
+  <div class="card">
+    <p>Full CSVs (<span class="mono">e1.csv</span>, <span class="mono">e2.csv</span>, <span class="mono">e3.csv</span>, <span class="mono">phase6_runs.csv</span>) are SHA-256 locked in <a href="https://github.com/ahmedibu777/GPU-Selective-Offload-Pipeline/blob/main/docs/evaluation/manifest.json">manifest.json</a>.</p>
+    <p style="margin-top:12px;">All 1,020 runs produced byte-identical results on re-execution. Protocol was frozen before the sweep.</p>
+    <p style="margin-top:12px;"><a href="https://github.com/ahmedibu777/GPU-Selective-Offload-Pipeline/blob/main/docs/evaluation/RESULTS-phase6.md">Full RESULTS-phase6.md →</a></p>
+  </div>
+
+  <h2>Why This Matters</h2>
+  <div class="card">
+    <p>Real autonomous vehicles operate under intermittent connectivity. The right question is not “can we upload everything?” — it is “can we guarantee the highest-value, highest-urgency data arrives before its deadline, and gracefully degrade the rest?”</p>
+    <p style="margin-top:12px;">This simulation proves a simple, deterministic, CPU-only pipeline can do exactly that — with perfect accounting and reproducible results.</p>
+  </div>
+</div>
+
+<footer>
+  <p>Selective Deadline-Aware Offloading of Autonomous Vehicle Sensor Streams<br>
+  BMSCE Mini Project · Team 61 · Phase 6 Locked Results</p>
+  <p style="margin-top:8px;"><a href="https://github.com/ahmedibu777/GPU-Selective-Offload-Pipeline">Source Repository</a></p>
+</footer>
+
+<script>
+const dcrData = {
+  labels: ['1 Mbps', '2 Mbps', '5 Mbps', '10 Mbps', '20 Mbps', '50 Mbps'],
+  datasets: [
+    {
+      label: 'FIFO',
+      data: [0.01, 0.04, 0.94, 0.99, 1.0, 1.0],
+      borderColor: '#ff6b6b',
+      backgroundColor: 'rgba(255,107,107,0.1)',
+      tension: 0.3
+    },
+    {
+      label: 'Guarded',
+      data: [0.885, 0.89, 1.0, 1.0, 1.0, 1.0],
+      borderColor: '#00d4ff',
+      backgroundColor: 'rgba(0,212,255,0.1)',
+      tension: 0.3
+    },
+    {
+      label: 'Guarded-NoFallback',
+      data: [0.36, 0.62, 0.945, 0.99, 1.0, 1.0],
+      borderColor: '#a78bfa',
+      backgroundColor: 'rgba(167,139,250,0.1)',
+      tension: 0.3
+    }
+  ]
+};
+
+new Chart(document.getElementById('dcrChart'), {
+  type: 'line',
+  data: dcrData,
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: '#e8e8ed' } },
+      title: { display: false }
+    },
+    scales: {
+      x: { ticks: { color: '#8a8a9a' }, grid: { color: '#2a2a32' } },
+      y: { 
+        min: 0, max: 1,
+        ticks: { color: '#8a8a9a', callback: v => (v*100).toFixed(0) + '%' },
+        grid: { color: '#2a2a32' }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
