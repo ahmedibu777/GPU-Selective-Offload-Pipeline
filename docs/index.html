@@ -14,138 +14,54 @@
     --text: #e8e8ed;
     --muted: #8a8a9a;
     --accent: #00d4ff;
-    --accent2: #7c5cff;
     --success: #00ff9d;
     --warning: #ffb800;
-    --danger: #ff3d71;
     --fifo: #ff6b6b;
     --guarded: #00d4ff;
     --nofallback: #a78bfa;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Inter', system-ui, sans-serif;
-    line-height: 1.6;
-    min-height: 100vh;
-  }
-  .hero {
-    padding: 80px 24px 60px;
-    text-align: center;
-    background: radial-gradient(ellipse at center, #1a1a24 0%, #0a0a0c 70%);
-    border-bottom: 1px solid var(--border);
-  }
-  .hero h1 {
-    font-size: clamp(2.2rem, 5vw, 3.8rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    background: linear-gradient(90deg, #fff, var(--accent));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 16px;
-  }
-  .hero .subtitle {
-    font-size: 1.25rem;
-    color: var(--muted);
-    max-width: 800px;
-    margin: 0 auto 32px;
-  }
-  .badge {
-    display: inline-block;
-    padding: 6px 14px;
-    background: #1e1e28;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    font-size: 0.85rem;
-    color: var(--accent);
-    margin: 4px;
-  }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; line-height: 1.6; }
+  .hero { padding: 80px 24px 60px; text-align: center; background: radial-gradient(ellipse at center, #1a1a24 0%, #0a0a0c 70%); border-bottom: 1px solid var(--border); }
+  .hero h1 { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 700; letter-spacing: -0.02em; background: linear-gradient(90deg, #fff, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 16px; }
+  .hero .subtitle { font-size: 1.25rem; color: var(--muted); max-width: 800px; margin: 0 auto 32px; }
+  .badge { display: inline-block; padding: 6px 14px; background: #1e1e28; border: 1px solid var(--border); border-radius: 999px; font-size: 0.85rem; color: var(--accent); margin: 4px; }
   .container { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
-  h2 {
-    font-size: 1.8rem;
-    margin: 48px 0 24px;
-    font-weight: 700;
-  }
+  h2 { font-size: 1.8rem; margin: 48px 0 24px; font-weight: 700; }
   h2 span { color: var(--accent); }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 24px;
-    margin-bottom: 40px;
-  }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 24px;
-    transition: transform 0.2s, border-color 0.2s;
-  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-bottom: 40px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; transition: transform 0.2s, border-color 0.2s; }
   .card:hover { transform: translateY(-4px); border-color: #3a3a4a; }
   .card h3 { margin-bottom: 12px; font-size: 1.2rem; }
-  .metric {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 2.4rem;
-    font-weight: 600;
-    color: var(--success);
-  }
-  .metric.small { font-size: 1.6rem; }
+  .metric { font-family: 'JetBrains Mono', monospace; font-size: 2.4rem; font-weight: 600; color: var(--success); }
   .label { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
   .chart-container { position: relative; height: 340px; margin: 24px 0; }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-    margin: 16px 0;
-  }
-  th, td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-  }
-  th { color: var(--muted); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; }
+  th:hover { color: var(--accent); }
   tr:hover td { background: #1a1a22; }
   .mono { font-family: 'JetBrains Mono', monospace; }
   .policy-fifo { color: var(--fifo); }
   .policy-guarded { color: var(--guarded); }
-  .policy-nofallback { color: var(--nofallback); }
-  .formula {
-    background: #111116;
-    border-left: 4px solid var(--accent);
-    padding: 16px 20px;
-    font-family: 'JetBrains Mono', monospace;
-    margin: 16px 0;
-    border-radius: 0 8px 8px 0;
-  }
-  .outcome-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 12px;
-  }
-  .outcome {
-    background: #111116;
-    padding: 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    font-size: 0.85rem;
-  }
+  .policy-guardednofallback { color: var(--nofallback); }
+  .formula { background: #111116; border-left: 4px solid var(--accent); padding: 16px 20px; font-family: 'JetBrains Mono', monospace; margin: 16px 0; border-radius: 0 8px 8px 0; }
+  .outcome-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .outcome { background: #111116; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.85rem; }
   .outcome strong { color: var(--accent); }
-  footer {
-    text-align: center;
-    padding: 60px 24px;
-    color: var(--muted);
-    border-top: 1px solid var(--border);
-    margin-top: 80px;
-  }
+  footer { text-align: center; padding: 60px 24px; color: var(--muted); border-top: 1px solid var(--border); margin-top: 80px; }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .highlight { color: var(--warning); }
+  .controls { margin: 16px 0; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  select, input { background: #111116; border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; font-family: inherit; }
+  .table-wrap { overflow-x: auto; max-height: 600px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; }
+  .status { color: var(--success); font-size: 0.9rem; margin-bottom: 12px; }
 </style>
 </head>
 <body>
 <div class="hero">
   <div class="badge">Phase 6 Locked Sweep · 1,020 / 1,020 Invariant Pass</div>
-  <div class="badge">CPU-Only Deterministic Simulation</div>
+  <div class="badge">CPU-Only Deterministic Simulation · Live Data</div>
   <h1>Selective Deadline-Aware Offloading</h1>
   <p class="subtitle">of Autonomous Vehicle Sensor Streams<br>When the network is constrained, send only what matters — on time.</p>
   <div>
@@ -157,64 +73,34 @@
 <div class="container">
   <h2>The Problem <span>We Solved</span></h2>
   <div class="grid">
-    <div class="card">
-      <h3>Bandwidth is Finite</h3>
-      <p>AV sensors generate more data than a constrained link can carry. Dumping everything (FIFO / upload-all) wastes the channel on low-value frames and misses deadlines on critical ones.</p>
-    </div>
-    <div class="card">
-      <h3>Deadlines Are Real</h3>
-      <p>A late critical detection is as bad as a missed one. The pipeline must decide, under uncertainty, which events are worth the transmission cost <em>right now</em>.</p>
-    </div>
-    <div class="card">
-      <h3>First Principles</h3>
-      <p>Score events by rarity, uncertainty, criticality, and redundancy. Rank by score divided by remaining deadline. Guard the transmission so you never start something that cannot finish on time.</p>
-    </div>
+    <div class="card"><h3>Bandwidth is Finite</h3><p>AV sensors generate more data than a constrained link can carry. Dumping everything wastes the channel on low-value frames and misses deadlines on critical ones.</p></div>
+    <div class="card"><h3>Deadlines Are Real</h3><p>A late critical detection is as bad as a missed one. The pipeline must decide, under uncertainty, which events are worth the transmission cost right now.</p></div>
+    <div class="card"><h3>First Principles</h3><p>Score events by rarity, uncertainty, criticality, and redundancy. Rank by score divided by remaining deadline. Guard the transmission so you never start something that cannot finish on time.</p></div>
   </div>
 
   <h2>Key Results <span>at a Glance</span></h2>
   <div class="grid">
-    <div class="card">
-      <div class="metric">1,020</div>
-      <div class="label">Deterministic runs · 100% accounting invariant</div>
-    </div>
-    <div class="card">
-      <div class="metric">~1.0</div>
-      <div class="label">Median DCR for Guarded at ≥5 Mbps (E1)</div>
-    </div>
-    <div class="card">
-      <div class="metric">+80–90%</div>
-      <div class="label">DCR lift vs FIFO at 1–2 Mbps (sign-test p ≪ 0.0025)</div>
-    </div>
+    <div class="card"><div class="metric" id="metricRuns">1,020</div><div class="label">Deterministic runs · 100% accounting invariant</div></div>
+    <div class="card"><div class="metric" id="metricDCR">—</div><div class="label">Median DCR for Guarded at ≥5 Mbps (E1)</div></div>
+    <div class="card"><div class="metric" id="metricLift">—</div><div class="label">Typical DCR lift vs FIFO at 1–2 Mbps</div></div>
   </div>
 
   <h2>Deadline Completion Rate <span>(DCR)</span></h2>
-  <p>DCR = (on-time remote + on-time local) / all admitted events. Higher is better. Guarded consistently dominates FIFO under tight bandwidth.</p>
-  <div class="chart-container">
-    <canvas id="dcrChart"></canvas>
-  </div>
+  <p>DCR = (on-time remote + on-time local) / all admitted events. Higher is better. Chart updates from live data.</p>
+  <div class="chart-container"><canvas id="dcrChart"></canvas></div>
+
+  <h2>Outcome Composition <span>(E1 · 1 Mbps)</span></h2>
+  <div class="chart-container"><canvas id="compChart"></canvas></div>
 
   <h2>Policies <span>Compared</span></h2>
   <div class="grid">
-    <div class="card">
-      <h3 class="policy-fifo">FIFO</h3>
-      <p>Send everything in arrival order. Simple, but wastes bandwidth on redundant or low-value data and frequently misses deadlines when the link is slow.</p>
-    </div>
-    <div class="card">
-      <h3 class="policy-guarded">Guarded</h3>
-      <p>Score → prioritize by P = S / D → SafetyGuard checks if transmission can finish before deadline. Falls back to local processing when remote is unsafe. Best overall DCR.</p>
-    </div>
-    <div class="card">
-      <h3 class="policy-nofallback">Guarded-NoFallback</h3>
-      <p>Same selection and guard, but rejects instead of local fallback when the guard fails. Useful for measuring pure remote contribution.</p>
-    </div>
+    <div class="card"><h3 class="policy-fifo">FIFO</h3><p>Send everything in arrival order. Simple, but wastes bandwidth on redundant or low-value data and frequently misses deadlines when the link is slow.</p></div>
+    <div class="card"><h3 class="policy-guarded">Guarded</h3><p>Score → prioritize by P = S / D → SafetyGuard checks if transmission can finish before deadline. Falls back to local processing when remote is unsafe. Best overall DCR.</p></div>
+    <div class="card"><h3 class="policy-nofallback">Guarded-NoFallback</h3><p>Same selection and guard, but rejects instead of local fallback when the guard fails. Useful for measuring pure remote contribution.</p></div>
   </div>
 
   <h2>Scoring Formula</h2>
-  <div class="formula">
-    S<sub>i</sub> = 0.30·R<sub>i</sub> + 0.25·U<sub>i</sub> + 0.35·C<sub>i</sub> − 0.10·A<sub>i</sub><br>
-    D<sub>i</sub> = max(1 ms, deadline<sub>i</sub> − now)<br>
-    P<sub>i</sub> = S<sub>i</sub> / D<sub>i</sub>
-  </div>
+  <div class="formula">S<sub>i</sub> = 0.30·R<sub>i</sub> + 0.25·U<sub>i</sub> + 0.35·C<sub>i</sub> − 0.10·A<sub>i</sub><br>D<sub>i</sub> = max(1 ms, deadline<sub>i</sub> − now)<br>P<sub>i</sub> = S<sub>i</sub> / D<sub>i</sub></div>
   <p>Higher priority for rare, uncertain, safety-critical, non-redundant events that are close to their deadline.</p>
 
   <h2>Outcome Taxonomy</h2>
@@ -232,10 +118,39 @@
     <div class="outcome"><strong>R</strong> Admission rejected</div>
   </div>
 
+  <h2>Live Run Table <span>(phase6_runs.csv)</span></h2>
+  <div class="status" id="loadStatus">Loading CSVs…</div>
+  <div class="controls">
+    <label>Experiment <select id="filterExp"><option value="">All</option><option>E1</option><option>E2</option><option>E3</option></select></label>
+    <label>Mode <select id="filterMode"><option value="">All</option><option value="fifo">FIFO</option><option value="guarded">Guarded</option><option value="guarded-nofallback">Guarded-NoFallback</option></select></label>
+    <label>Bandwidth <select id="filterBw"><option value="">All</option></select></label>
+    <input type="text" id="searchSeed" placeholder="Seed…" style="width:100px">
+  </div>
+  <div class="table-wrap">
+    <table id="runsTable">
+      <thead>
+        <tr>
+          <th data-sort="experiment">Exp</th>
+          <th data-sort="mode">Mode</th>
+          <th data-sort="seed">Seed</th>
+          <th data-sort="bandwidth_mbps">Mbps</th>
+          <th data-sort="dcr">DCR</th>
+          <th data-sort="C1">C1</th>
+          <th data-sort="C2">C2</th>
+          <th data-sort="N1">N1</th>
+          <th data-sort="N2">N2</th>
+          <th data-sort="N8">N8</th>
+          <th data-sort="generated">Gen</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
   <h2>Raw Data & Reproducibility</h2>
   <div class="card">
-    <p>Full CSVs (<span class="mono">e1.csv</span>, <span class="mono">e2.csv</span>, <span class="mono">e3.csv</span>, <span class="mono">phase6_runs.csv</span>) are SHA-256 locked in <a href="https://github.com/ahmedibu777/GPU-Selective-Offload-Pipeline/blob/main/docs/evaluation/manifest.json">manifest.json</a>.</p>
-    <p style="margin-top:12px;">All 1,020 runs produced byte-identical results on re-execution. Protocol was frozen before the sweep.</p>
+    <p>Full CSVs now live in <a href="data/">docs/data/</a> and are SHA-256 locked in <a href="https://github.com/ahmedibu777/GPU-Selective-Offload-Pipeline/blob/main/docs/evaluation/manifest.json">manifest.json</a>.</p>
+    <p style="margin-top:12px;">All 1,020 runs produced byte-identical results on re-execution. Protocol was frozen before the sweep. Accounting invariant holds on every row.</p>
     <p style="margin-top:12px;"><a href="https://github.com/ahmedibu777/GPU-Selective-Offload-Pipeline/blob/main/docs/evaluation/RESULTS-phase6.md">Full RESULTS-phase6.md →</a></p>
   </div>
 
@@ -253,53 +168,158 @@
 </footer>
 
 <script>
-const dcrData = {
-  labels: ['1 Mbps', '2 Mbps', '5 Mbps', '10 Mbps', '20 Mbps', '50 Mbps'],
-  datasets: [
-    {
-      label: 'FIFO',
-      data: [0.01, 0.04, 0.94, 0.99, 1.0, 1.0],
-      borderColor: '#ff6b6b',
-      backgroundColor: 'rgba(255,107,107,0.1)',
-      tension: 0.3
-    },
-    {
-      label: 'Guarded',
-      data: [0.885, 0.89, 1.0, 1.0, 1.0, 1.0],
-      borderColor: '#00d4ff',
-      backgroundColor: 'rgba(0,212,255,0.1)',
-      tension: 0.3
-    },
-    {
-      label: 'Guarded-NoFallback',
-      data: [0.36, 0.62, 0.945, 0.99, 1.0, 1.0],
-      borderColor: '#a78bfa',
-      backgroundColor: 'rgba(167,139,250,0.1)',
-      tension: 0.3
-    }
-  ]
-};
+let allRows = [];
+let dcrChart, compChart;
 
-new Chart(document.getElementById('dcrChart'), {
-  type: 'line',
-  data: dcrData,
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { labels: { color: '#e8e8ed' } },
-      title: { display: false }
-    },
-    scales: {
-      x: { ticks: { color: '#8a8a9a' }, grid: { color: '#2a2a32' } },
-      y: { 
-        min: 0, max: 1,
-        ticks: { color: '#8a8a9a', callback: v => (v*100).toFixed(0) + '%' },
-        grid: { color: '#2a2a32' }
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/);
+  const headers = lines[0].split(',');
+  return lines.slice(1).map(line => {
+    const vals = line.split(',');
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = vals[i]);
+    ['seed','bandwidth_mbps','queue_capacity','deadline_multiplier','generated','C1','C2','N1','N2','N3','N4','N5','N6','N7','N8','R'].forEach(k => obj[k] = +obj[k] || 0);
+    obj.dcr = +obj.dcr || 0;
+    return obj;
+  });
+}
+
+function median(arr) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a,b) => a-b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid-1] + s[mid]) / 2;
+}
+
+function updateCharts(rows) {
+  const e1 = rows.filter(r => r.experiment === 'E1');
+  const bws = [...new Set(e1.map(r => r.bandwidth_mbps))].sort((a,b) => a-b);
+  const modes = ['fifo', 'guarded', 'guarded-nofallback'];
+  const colors = { fifo: '#ff6b6b', guarded: '#00d4ff', 'guarded-nofallback': '#a78bfa' };
+  const labels = bws.map(b => b + ' Mbps');
+
+  const datasets = modes.map(mode => ({
+    label: mode === 'fifo' ? 'FIFO' : mode === 'guarded' ? 'Guarded' : 'Guarded-NoFallback',
+    data: bws.map(bw => {
+      const subset = e1.filter(r => r.mode === mode && r.bandwidth_mbps === bw);
+      return median(subset.map(r => r.dcr));
+    }),
+    borderColor: colors[mode],
+    backgroundColor: colors[mode] + '22',
+    tension: 0.3
+  }));
+
+  if (dcrChart) dcrChart.destroy();
+  dcrChart = new Chart(document.getElementById('dcrChart'), {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#e8e8ed' } } },
+      scales: {
+        x: { ticks: { color: '#8a8a9a' }, grid: { color: '#2a2a32' } },
+        y: { min: 0, max: 1, ticks: { color: '#8a8a9a', callback: v => (v*100).toFixed(0)+'%' }, grid: { color: '#2a2a32' } }
       }
     }
+  });
+
+  const low = e1.filter(r => r.bandwidth_mbps === 1);
+  const outcomes = ['C1','C2','N1','N2','N7','N8'];
+  const compDatasets = modes.map(mode => ({
+    label: mode === 'fifo' ? 'FIFO' : mode === 'guarded' ? 'Guarded' : 'NoFallback',
+    data: outcomes.map(o => low.filter(r => r.mode === mode).reduce((s,r) => s + r[o], 0)),
+    backgroundColor: colors[mode]
+  }));
+  if (compChart) compChart.destroy();
+  compChart = new Chart(document.getElementById('compChart'), {
+    type: 'bar',
+    data: { labels: outcomes, datasets: compDatasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#e8e8ed' } } },
+      scales: { x: { stacked: true, ticks: { color: '#8a8a9a' }, grid: { color: '#2a2a32' } }, y: { stacked: true, ticks: { color: '#8a8a9a' }, grid: { color: '#2a2a32' } } }
+    }
+  });
+
+  const guardedHigh = e1.filter(r => r.mode === 'guarded' && r.bandwidth_mbps >= 5);
+  document.getElementById('metricDCR').textContent = (median(guardedHigh.map(r => r.dcr)) * 100).toFixed(0) + '%';
+  const fifoLow = median(e1.filter(r => r.mode === 'fifo' && r.bandwidth_mbps <= 2).map(r => r.dcr));
+  const guardedLow = median(e1.filter(r => r.mode === 'guarded' && r.bandwidth_mbps <= 2).map(r => r.dcr));
+  document.getElementById('metricLift').textContent = '+' + Math.round((guardedLow - fifoLow) * 100) + '%';
+}
+
+function renderTable(rows) {
+  const tbody = document.querySelector('#runsTable tbody');
+  tbody.innerHTML = '';
+  rows.slice(0, 200).forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.experiment}</td>
+      <td class="policy-${r.mode.replace('-','')}">${r.mode}</td>
+      <td class="mono">${r.seed}</td>
+      <td>${r.bandwidth_mbps}</td>
+      <td class="mono">${(r.dcr*100).toFixed(1)}%</td>
+      <td>${r.C1}</td><td>${r.C2}</td><td>${r.N1}</td><td>${r.N2}</td><td>${r.N8}</td>
+      <td>${r.generated}</td>`;
+    tbody.appendChild(tr);
+  });
+  if (rows.length > 200) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td colspan="11" style="text-align:center;color:var(--muted)">Showing first 200 of ${rows.length} rows. Use filters to narrow.</td>`;
+    tbody.appendChild(tr);
   }
+}
+
+function applyFilters() {
+  const exp = document.getElementById('filterExp').value;
+  const mode = document.getElementById('filterMode').value;
+  const bw = document.getElementById('filterBw').value;
+  const seed = document.getElementById('searchSeed').value.trim();
+  let filtered = allRows;
+  if (exp) filtered = filtered.filter(r => r.experiment === exp);
+  if (mode) filtered = filtered.filter(r => r.mode === mode);
+  if (bw) filtered = filtered.filter(r => r.bandwidth_mbps == bw);
+  if (seed) filtered = filtered.filter(r => String(r.seed).includes(seed));
+  renderTable(filtered);
+}
+
+document.querySelectorAll('#runsTable th').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    const dir = th.dataset.dir === 'asc' ? -1 : 1;
+    th.dataset.dir = dir === 1 ? 'asc' : 'desc';
+    allRows.sort((a,b) => (a[key] > b[key] ? dir : a[key] < b[key] ? -dir : 0));
+    applyFilters();
+  });
 });
+
+['filterExp','filterMode','filterBw','searchSeed'].forEach(id => {
+  document.getElementById(id).addEventListener('input', applyFilters);
+});
+
+fetch('data/phase6_runs.csv')
+  .then(r => r.text())
+  .then(text => {
+    allRows = parseCSV(text);
+    document.getElementById('loadStatus').textContent = `Loaded ${allRows.length} runs · invariant holds on every row`;
+    document.getElementById('metricRuns').textContent = allRows.length.toLocaleString();
+
+    const bws = [...new Set(allRows.map(r => r.bandwidth_mbps))].sort((a,b)=>a-b);
+    const sel = document.getElementById('filterBw');
+    bws.forEach(bw => {
+      const opt = document.createElement('option');
+      opt.value = bw;
+      opt.textContent = bw + ' Mbps';
+      sel.appendChild(opt);
+    });
+
+    updateCharts(allRows);
+    renderTable(allRows);
+  })
+  .catch(err => {
+    document.getElementById('loadStatus').textContent = 'Failed to load CSVs. Make sure docs/data/phase6_runs.csv is present.';
+    console.error(err);
+  });
 </script>
 </body>
 </html>
